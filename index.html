@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Plan de financement de l'appart</title>
+<style>
+  :root { --bg:#fafaf7; --fg:#1c1c1a; --muted:#6b6b66; --line:#e3e3dc; --accent:#1f6f50; --warn:#a4561a; --card:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 36px 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; align-items: end; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
+  input[type=number] { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: .95rem; color: var(--fg); margin: 0; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { padding: 9px 14px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: #f3f3ee; }
+  tr:last-child td { border-bottom: 0; }
+  tr.total td { font-weight: 650; background: #f7f7f2; }
+  tr.good td { color: var(--accent); font-weight: 650; }
+  tr.gap td { color: var(--warn); font-weight: 650; }
+  .steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
+  .steps li { counter-increment: s; position: relative; padding: 14px 16px 14px 52px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; }
+  .steps li::before { content: counter(s); position: absolute; left: 16px; top: 14px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .85rem; display: grid; place-items: center; font-weight: 600; }
+  .steps b { display: block; margin-bottom: 2px; }
+  .calc { color: var(--muted); font-size: .92rem; }
+  .big { font-size: 1.05rem; font-weight: 650; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 40px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Plan de financement de l'appart</h1>
+  <p class="sub">Tous les montants sont en reais (R$) puis en euros (€). Modifiez les champs, le reste se recalcule.</p>
+
+  <div class="card controls">
+    <div><label for="rate">Taux de change (R$ pour 1 €)</label><input id="rate" type="number" step="0.01" value="6"></div>
+    <div><label for="pickup">Prix de vente du pickup (R$)</label><input id="pickup" type="number" step="1000" value="90000"></div>
+    <div><label for="cushion">Matelas gardé sur le prêt (€)</label><input id="cushion" type="number" step="500" value="4000"></div>
+    <label class="check"><input id="friends" type="checkbox" checked> Prêts des potes inclus (5 k€ + 10 k€)</label>
+  </div>
+
+  <h2>Ce qu'il faut payer</h2>
+  <table id="needs"></table>
+
+  <h2>Ce dont on dispose</h2>
+  <table id="resources"></table>
+
+  <h2>Ce qui reste à trouver</h2>
+  <table id="gaps"></table>
+
+  <h2>Le calendrier, étape par étape</h2>
+  <ol class="steps" id="steps"></ol>
+
+  <footer>Hypothèses : prêt de 69 k€ dont 24 k€ servent à rembourser les 2 prêts actuels (45 k€ nets). Le père de Quele apporte 260 000 R$. Le vendeur accepte 450 000 R$ cash, puis le solde de la somme de 620 000 R$ en 15 mensualités, avec 2 mois pour vendre la voiture.</footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const nb = n => nf.format(Math.round(n)).replace(/ | /g, ' ');
+const both = (r, R) => `${nb(r)} R$ (${nb(r / R)} €)`;
+const row = (label, brl, R, cls = '') => `<tr class="${cls}"><td>${label}</td><td>${nb(brl)}</td><td>${nb(brl / R)}</td></tr>`;
+const head = `<thead><tr><th></th><th>R$</th><th>€</th></tr></thead>`;
+
+function render() {
+  const R = parseFloat($('rate').value) || 6;
+  const pickup = parseFloat($('pickup').value) || 0;
+  const cushion = (parseFloat($('cushion').value) || 0) * R;
+  const withFriends = $('friends').checked;
+
+  const prix = 620000, cash = 450000, notaire = prix * 0.02, amenagement = 40000, mensualites = 15;
+  const pere = 260000;
+  const pretNet = 45000 * R;
+  const nous = pretNet - cushion;
+  const potes = 15000 * R;
+
+  const besoin = prix + notaire + amenagement;
+  const base = pere + nous;
+  const avecPotes = base + (withFriends ? potes : 0);
+  const avecPickup = avecPotes + pickup;
+
+  $('needs').innerHTML = head + '<tbody>' +
+    row('Appart', prix, R) + row('Frais de notaire 2 %', notaire, R) + row('Aménagement', amenagement, R) +
+    row('Total', besoin, R, 'total') + '</tbody>';
+
+  $('resources').innerHTML = head + '<tbody>' +
+    row('Père de Quele', pere, R) +
+    row(`Nous (prêt net 45 k€ moins ${nb(cushion / R)} € de matelas)`, nous, R) +
+    row('Total sans les potes ni le pickup', base, R, 'total') +
+    (withFriends ? row('Prêts des potes (5 k€ + 10 k€)', potes, R) + row('Total avec les potes', avecPotes, R, 'total') : '') +
+    row('Pickup (non vendu)', pickup, R) +
+    row(`Total ${withFriends ? 'avec les potes et ' : 'avec '}le pickup`, avecPickup, R, 'total') + '</tbody>';
+
+  const gapRow = (label, v) => v > 0 ? row(label, v, R, 'gap') : row(label + ' (excédent)', -v, R, 'good');
+  $('gaps').innerHTML = head + '<tbody>' +
+    gapRow('Sans potes ni pickup', besoin - base) +
+    (withFriends ? gapRow('Avec les potes, sans pickup', besoin - avecPotes) : '') +
+    gapRow(withFriends ? 'Avec les potes et le pickup' : 'Avec le pickup', besoin - avecPickup) + '</tbody>';
+
+  const signature = cash + notaire;
+  const restantPoche = avecPotes - signature;
+  const dispo = restantPoche - amenagement;
+  const resteDu = prix - cash;
+  const manque = resteDu - dispo;
+  const apresPickup = manque - pickup;
+
+  $('steps').innerHTML = `
+    <li><b>À la signature</b>
+      On paie ${both(cash, R)} de cash + ${both(notaire, R)} de frais de notaire = <span class="big">${both(signature, R)}</span>.
+      <div class="calc">Sur nos ${both(avecPotes, R)} de ressources, il reste ${both(avecPotes, R)} - ${both(signature, R)} = ${both(restantPoche, R)}.</div></li>
+    <li><b>On met de côté l'aménagement</b>
+      ${both(restantPoche, R)} - ${both(amenagement, R)} = <span class="big">${both(dispo, R)}</span> disponibles pour payer le vendeur.</li>
+    <li><b>Ce qui reste dû au vendeur</b>
+      ${both(prix, R)} - ${both(cash, R)} payés cash = <span class="big">${both(resteDu, R)}</span>, à payer en ${mensualites} mensualités (soit ${both(resteDu / mensualites, R)} par mois).</li>
+    <li><b>Ce qui manque encore</b>
+      On utilise les ${both(dispo, R)} disponibles pour payer une partie de ces ${both(resteDu, R)}.
+      ${manque > 0
+        ? `Il reste ${both(resteDu, R)} - ${both(dispo, R)} = <span class="big">${both(manque, R)}</span> à trouver, soit ${both(manque / mensualites, R)} par mois sur ${mensualites} mois.`
+        : `Tout est couvert, avec un excédent de <span class="big">${both(-manque, R)}</span>.`}</li>
+    <li><b>Avec la vente du pickup</b>
+      Vendu ${both(pickup, R)} dans les 2 mois, ${apresPickup > 0
+        ? `il réduit le manque à <span class="big">${both(apresPickup, R)}</span>.`
+        : `il couvre le manque et il reste <span class="big">${both(-apresPickup, R)}</span>.`}
+      <div class="calc">Le pickup doit se vendre au moins ${both(Math.max(manque, 0), R)} pour boucler.</div></li>`;
+}
+['rate', 'pickup', 'cushion', 'friends'].forEach(id => $(id).addEventListener('input', render));
+render();
+</script>
+</body>
+</html>
