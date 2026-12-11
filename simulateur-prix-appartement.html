@@ -34,14 +34,14 @@
   td input { padding: 6px 8px; }
   footer { color: var(--muted); font-size: .85rem; margin-top: 28px; }
   @media (max-width: 560px) {
-    main { padding: 20px 10px 40px; }
+    main { padding: 20px 6px 40px; }
     .card { padding: 12px; }
     .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
     label { font-size: .76rem; }
-    th, td { padding: 8px 5px; font-size: .86rem; }
-    td input { padding: 6px 4px; font-size: .9rem; }
-    tr.result input { font-size: .95rem; }
-    th:first-child, td:first-child { width: 31%; }
+    th, td { padding: 8px 4px; font-size: .86rem; }
+    input[type=number], td input { font-size: 16px; }
+    td input { padding: 6px 2px; }
+    th:first-child, td:first-child { width: 27%; }
   }
 </style>
 </head>
@@ -52,21 +52,21 @@
 
   <div class="card">
     <div class="grid">
-      <div><label for="rate">Prix du réal (R$ pour 1 €)</label><input id="rate" type="number" step="any" value="6.18"></div>
-      <div><label for="don">Don du père de Quele (R$)</label><input id="don" type="number" step="any" value="280000"></div>
-      <div><label for="ami">Prêt de l'ami (€)</label><input id="ami" type="number" step="any" value="25000"></div>
-      <div><label for="reprise">Reprise des deux prêts actuels (€)</label><input id="reprise" type="number" step="any" value="23271"></div>
-      <div><label for="matelas">Matelas (€)</label><input id="matelas" type="number" step="any" value="5000"></div>
-      <div><label for="supp">Supplément : frigo... (R$)</label><input id="supp" type="number" step="any" value="6000"></div>
-      <div><label for="itbi">ITBI (% du prix)</label><input id="itbi" type="number" step="any" value="3"></div>
-      <div><label for="acte">Acte et enregistrement (R$)</label><input id="acte" type="number" step="any" value="8000"></div>
+      <div><label for="rate">Prix du réal (R$ pour 1 €)</label><input id="rate" type="number" inputmode="decimal" step="any" value="6.18"></div>
+      <div><label for="don">Don du père de Quele (R$)</label><input id="don" type="number" inputmode="decimal" step="any" value="280000"></div>
+      <div><label for="ami">Prêt de l'ami (€)</label><input id="ami" type="number" inputmode="decimal" step="any" value="25000"></div>
+      <div><label for="reprise">Reprise des deux prêts actuels (€)</label><input id="reprise" type="number" inputmode="decimal" step="any" value="23271"></div>
+      <div><label for="matelas">Matelas (€)</label><input id="matelas" type="number" inputmode="decimal" step="any" value="5000"></div>
+      <div><label for="supp">Supplément : frigo... (R$)</label><input id="supp" type="number" inputmode="decimal" step="any" value="6000"></div>
+      <div><label for="itbi">ITBI (% du prix)</label><input id="itbi" type="number" inputmode="decimal" step="any" value="3"></div>
+      <div><label for="acte">Acte et enregistrement (R$)</label><input id="acte" type="number" inputmode="decimal" step="any" value="8000"></div>
     </div>
     <details>
       <summary>Conditions du prêt BNP</summary>
       <div class="grid">
-        <div><label for="apr">Taux annuel (%)</label><input id="apr" type="number" step="any" value="8.04"></div>
-        <div><label for="months">Durée (mois)</label><input id="months" type="number" step="any" value="108"></div>
-        <div><label for="ins">Assurance (% du capital par mois)</label><input id="ins" type="number" step="any" value="0.067"></div>
+        <div><label for="apr">Taux annuel (%)</label><input id="apr" type="number" inputmode="decimal" step="any" value="8.04"></div>
+        <div><label for="months">Durée (mois)</label><input id="months" type="number" inputmode="decimal" step="any" value="108"></div>
+        <div><label for="ins">Assurance (% du capital par mois)</label><input id="ins" type="number" inputmode="decimal" step="any" value="0.067"></div>
       </div>
     </details>
   </div>
@@ -106,7 +106,7 @@ const rows = [
 
 $('body').innerHTML = rows.map(r => {
   const cells = Array.from({ length: N }, (_, i) => r.input
-    ? `<td><input type="number" step="any" id="${r.k}-${i}" data-k="${r.k}" data-i="${i}"><small id="${r.k}-${i}-s"></small></td>`
+    ? `<td><input type="number" inputmode="decimal" step="any" id="${r.k}-${i}" data-k="${r.k}" data-i="${i}"><small id="${r.k}-${i}-s"></small></td>`
     : `<td><span id="${r.k}-${i}"></span><small id="${r.k}-${i}-s"></small></td>`).join('');
   return `<tr class="${r.cls || ''}"><td id="lbl-${r.k}">${r.label}</td>${cells}</tr>`;
 }).join('');
