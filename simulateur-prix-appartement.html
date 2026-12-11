@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Simulateur : prix de l'appartement selon le prêt BNP</title>
+<style>
+  :root { --bg:#fafaf7; --fg:#1c1c1a; --muted:#6b6b66; --line:#e3e3dc; --accent:#1f6f50; --card:#fff; --field:#f1f6f3; --fieldline:#c9d6cd; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 16px 56px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 30px 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 4px; }
+  input[type=number] { width: 100%; padding: 8px 10px; border: 1px solid var(--fieldline); background: var(--field); border-radius: 6px; font: inherit; color: var(--fg); text-align: right; -moz-appearance: textfield; appearance: textfield; }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number]:focus { outline: 2px solid var(--accent); background: #fff; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th:first-child, td:first-child { text-align: left; width: 34%; }
+  thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: #f3f3ee; }
+  tr:last-child td { border-bottom: 0; }
+  tr.total td { font-weight: 650; background: #f7f7f2; }
+  tr.result td { background: #eef6f1; }
+  tr.result td:first-child { font-weight: 650; }
+  tr.result input { font-size: 1.05rem; font-weight: 700; color: var(--accent); }
+  td small { display: block; color: var(--muted); font-size: .78rem; font-weight: 400; line-height: 1.3; margin-top: 2px; }
+  td input { padding: 6px 8px; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 28px; }
+  @media (max-width: 560px) {
+    main { padding: 20px 10px 40px; }
+    .card { padding: 12px; }
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    label { font-size: .76rem; }
+    th, td { padding: 8px 5px; font-size: .86rem; }
+    td input { padding: 6px 4px; font-size: .9rem; }
+    tr.result input { font-size: .95rem; }
+    th:first-child, td:first-child { width: 31%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Combien peut coûter l'appartement ?</h1>
+  <p class="sub">Les champs colorés sont modifiables. Dans le tableau, l'emprunt, le prix et la mensualité sont liés : en changer un recalcule les deux autres.</p>
+
+  <div class="card">
+    <div class="grid">
+      <div><label for="rate">Prix du réal (R$ pour 1 €)</label><input id="rate" type="number" step="any" value="6.18"></div>
+      <div><label for="don">Don du père de Quele (R$)</label><input id="don" type="number" step="any" value="280000"></div>
+      <div><label for="ami">Prêt de l'ami (€)</label><input id="ami" type="number" step="any" value="25000"></div>
+      <div><label for="reprise">Reprise des deux prêts actuels (€)</label><input id="reprise" type="number" step="any" value="23271"></div>
+      <div><label for="matelas">Matelas (€)</label><input id="matelas" type="number" step="any" value="5000"></div>
+      <div><label for="supp">Supplément : frigo... (R$)</label><input id="supp" type="number" step="any" value="6000"></div>
+      <div><label for="itbi">ITBI (% du prix)</label><input id="itbi" type="number" step="any" value="3"></div>
+      <div><label for="acte">Acte et enregistrement (R$)</label><input id="acte" type="number" step="any" value="8000"></div>
+    </div>
+    <details>
+      <summary>Conditions du prêt BNP</summary>
+      <div class="grid">
+        <div><label for="apr">Taux annuel (%)</label><input id="apr" type="number" step="any" value="8.04"></div>
+        <div><label for="months">Durée (mois)</label><input id="months" type="number" step="any" value="108"></div>
+        <div><label for="ins">Assurance (% du capital par mois)</label><input id="ins" type="number" step="any" value="0.067"></div>
+      </div>
+    </details>
+  </div>
+
+  <h2>Le calcul</h2>
+  <table>
+    <thead><tr><th></th><th>Option 1</th><th>Option 2</th><th>Option 3</th></tr></thead>
+    <tbody id="body"></tbody>
+  </table>
+
+  <footer>Base : tableau de financement du 07/12/2026. Prêt BNP en regroupement, 8,04 % sur 108 mois, assurance comprise. ITBI de São Caetano à 3 %, à confirmer auprès du cartório.</footer>
+</main>
+
+<script>
+const N = 3;
+const E = [52000, 60000, 45000]; // BNP loan per scenario, in euros (the anchor the other fields derive from)
+const $ = id => document.getElementById(id);
+const num = id => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : 0; };
+const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const nb = n => nf.format(Math.round(n)).replace(/[  ]/g, ' ');
+const show = (n, unit, minus) => (minus ? '- ' : '') + nb(Math.abs(n)) + ' ' + unit;
+
+const rows = [
+  { k: 'loan',    label: 'Emprunt BNP (€)', input: true },
+  { k: 'ami',     label: "Plus le prêt de l'ami" },
+  { k: 'reprise', label: 'Moins la reprise des deux prêts actuels' },
+  { k: 'matelas', label: 'Moins le matelas' },
+  { k: 'partEur', label: 'Notre part en euros', cls: 'total' },
+  { k: 'partBrl', label: 'Notre part en réais' },
+  { k: 'don',     label: 'Plus le don du père de Quele' },
+  { k: 'budget',  label: 'Budget total', cls: 'total' },
+  { k: 'supp',    label: 'Moins le supplément (frigo...)' },
+  { k: 'fees',    label: "Moins l'acte, l'enregistrement et l'ITBI" },
+  { k: 'price',   label: "Prix de l'appartement (R$)", cls: 'result', input: true },
+  { k: 'pmt',     label: 'Mensualité, assurance comprise (€)', input: true },
+];
+
+$('body').innerHTML = rows.map(r => {
+  const cells = Array.from({ length: N }, (_, i) => r.input
+    ? `<td><input type="number" step="any" id="${r.k}-${i}" data-k="${r.k}" data-i="${i}"><small id="${r.k}-${i}-s"></small></td>`
+    : `<td><span id="${r.k}-${i}"></span><small id="${r.k}-${i}-s"></small></td>`).join('');
+  return `<tr class="${r.cls || ''}"><td id="lbl-${r.k}">${r.label}</td>${cells}</tr>`;
+}).join('');
+
+function params() {
+  const R = num('rate') > 0 ? num('rate') : 6.18;
+  const n = Math.max(1, Math.round(num('months')) || 108);
+  const r = num('apr') / 1200;
+  const annuity = r > 0 ? r / (1 - Math.pow(1 + r, -n)) : 1 / n;
+  return {
+    R, don: num('don'), ami: num('ami'), reprise: num('reprise'), matelas: num('matelas'),
+    supp: num('supp'), acte: num('acte'), t: num('itbi') / 100,
+    k: annuity + num('ins') / 100, // monthly cost per euro borrowed, insurance included
+  };
+}
+
+function forward(p, loan) {
+  const partEur = loan + p.ami - p.reprise - p.matelas;
+  const partBrl = partEur * p.R;
+  const budget = partBrl + p.don;
+  const price = (budget - p.supp - p.acte) / (1 + p.t);
+  const itbi = price * p.t;
+  return { partEur, partBrl, budget, price, itbi, fees: p.acte + itbi, pmt: loan * p.k };
+}
+
+function loanFromPrice(p, price) {
+  return (price * (1 + p.t) + p.supp + p.acte - p.don) / p.R - p.ami + p.reprise + p.matelas;
+}
+
+function render() {
+  const p = params();
+  const active = document.activeElement;
+  const setV = (id, v) => { const el = $(id); if (el !== active) el.value = v; };
+  const setT = (id, t) => { $(id).textContent = t; };
+
+  $('lbl-partBrl').textContent = `Notre part en réais (× ${p.R.toLocaleString('fr-FR', { maximumFractionDigits: 4 })})`;
+
+  E.forEach((loan, i) => {
+    const c = forward(p, loan);
+    setV(`loan-${i}`, Math.round(loan));
+    setV(`price-${i}`, Math.round(c.price));
+    setV(`pmt-${i}`, c.pmt.toFixed(2));
+    setT(`price-${i}-s`, `soit ${show(c.price / p.R, '€')}`);
+    setT(`ami-${i}`, show(p.ami, '€'));
+    setT(`reprise-${i}`, show(p.reprise, '€', true));
+    setT(`matelas-${i}`, show(p.matelas, '€', true));
+    setT(`partEur-${i}`, show(c.partEur, '€', c.partEur < 0));
+    setT(`partBrl-${i}`, show(c.partBrl, 'R$', c.partBrl < 0));
+    setT(`don-${i}`, show(p.don, 'R$'));
+    setT(`budget-${i}`, show(c.budget, 'R$', c.budget < 0));
+    setT(`supp-${i}`, show(p.supp, 'R$', true));
+    setT(`fees-${i}`, show(c.fees, 'R$', true));
+    setT(`fees-${i}-s`, `ITBI ${nb(c.itbi)} + acte ${nb(p.acte)}`);
+  });
+}
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.k) {
+    const v = parseFloat(t.value);
+    if (!Number.isFinite(v)) return;
+    const p = params(), i = Number(t.dataset.i);
+    E[i] = t.dataset.k === 'loan' ? v : t.dataset.k === 'pmt' ? v / p.k : loanFromPrice(p, v);
+  }
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
